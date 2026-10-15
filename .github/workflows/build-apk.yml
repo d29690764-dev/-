@@ -1,0 +1,31 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project
+        run: |
+          mkdir -p /tmp/proj
+          unzip -q -o files.zip -d /tmp/proj
+          for z in $(find /tmp/proj -name '*.zip'); do unzip -q -o "$z" -d /tmp/proj; done
+          ROOT=$(dirname "$(find /tmp/proj -name settings.gradle.kts | head -n1)")
+          echo "ROOT=$ROOT" >> "$GITHUB_ENV"
+          ls -la "$ROOT"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Build
+        run: gradle assembleDebug --no-daemon
+        working-directory: ${{ env.ROOT }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tetris-APK
+          path: ${{ env.ROOT }}/app/build/outputs/apk/debug/app-debug.apk
